@@ -1,1 +1,1 @@
-Annuaire des professeurs : toutes les entreprises affichées, sans secteur présélectionné
+Tous les professeurs ont maintenant l'onglet « Annuaire des entreprises »

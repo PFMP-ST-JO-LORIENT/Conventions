@@ -263,8 +263,8 @@ nav [data-g=suivi]{--tc:var(--s-lgr);--tt:#132000}nav [data-g=frais]{--tc:#b5541
 .engb{margin:0 0 12px;padding:14px;border-radius:14px;border:2px solid var(--org);background:color-mix(in srgb,var(--org) 8%,var(--card))}.engd{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--grn) 10%,var(--card));margin-bottom:6px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').tHead?.rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<meta name="pfmp-version" content="2026-12-22T21:03:21Z">
-<meta name="pfmp-note" content="Annuaire des professeurs : toutes les entreprises affichées, sans secteur présélectionné">
+<meta name="pfmp-version" content="2026-12-22T21:07:55Z">
+<meta name="pfmp-note" content="Tous les professeurs ont maintenant l&#x27;onglet « Annuaire des entreprises »">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a2f6e">
@@ -282,6 +282,7 @@ nav [data-g=suivi]{--tc:var(--s-lgr);--tt:#132000}nav [data-g=frais]{--tc:#b5541
   <nav id="tabs">
     <button data-v="mesvis" hidden>Mes visites de PFMP</button>
     <button data-v="mesfrais" data-r hidden>🚗 Mes frais de déplacement</button>
+    <button data-v="profent" hidden>🏢 Annuaire des entreprises</button>
     <button data-v="compta" hidden>💶 Comptabilité · frais de déplacement</button>
     <button data-v="prof" hidden>🎓 Ma classe</button>
     <button data-v="ppent" hidden>🎓 Entreprises et offres</button>
@@ -310,7 +311,7 @@ nav [data-g=suivi]{--tc:var(--s-lgr);--tt:#132000}nav [data-g=frais]{--tc:#b5541
 <script>
 {
 const COLS=['profs','classes','periodes','eleves','entreprises','conventions','incidents','scans','notes','arrets','visites','signatures','ribs','esign','pieces','presences','demarches','profils','missions','visitecr','frais','equipes'];
-const VIEWS=['prof','moi','annu','carnet','vie','accueil','signatures','pilotage','scans','absences','allocations','eleves','entreprises','periodes','reglages','aide','classes','procedure','archives','acces','donnees','eleve','contacts','annee','equipe','ppvis','mesvis','ppent','frais','mesfrais','compta','relances','demarrage'];
+const VIEWS=['prof','moi','annu','carnet','vie','accueil','signatures','pilotage','scans','absences','allocations','eleves','entreprises','periodes','reglages','aide','classes','procedure','archives','acces','donnees','eleve','contacts','annee','equipe','ppvis','mesvis','ppent','profent','frais','mesfrais','compta','relances','demarrage'];
 const DEF={nom:'Mon établissement',adresse:'',chef:'',tel:'',email:'',alerte:15,retour:7,horaires:'35 h hebdomadaires, du lundi au vendredi',
  objet:'Convention de stage – {eleve} – {periode}',
  message:'Bonjour,\n\nVeuillez trouver ci-joint la convention de stage de {eleve} ({classe}), pour la période du {debut} au {fin} chez {entreprise}.\n\nMerci de la signer et de nous la retourner (scan ou papier) avant le {limite}.\n\nCordialement,\n{etab}',
@@ -430,7 +431,7 @@ function render(){try{pdocSync()}catch(e){}
   const lb=$('#logoBox');if(lb){const w='L'+LOGO().length;if(lb.dataset.w!==w){lb.dataset.w=w;lb.innerHTML=logoOk()?`<img src="${LOGO()}" alt="Logo de l’établissement">`:STAR(40)}}
   if(!cfgReady){$('#app').innerHTML='<p class="sub">Chargement…</p>';return}
   const er=effRole();document.body.dataset.mode=er;
-  if(er==='eleve'&&!ELEVE_VIEWS.includes(UI.view))UI.view='moi';if(er==='eleve'&&UI.stu&&!engOk(UI.stu)&&['carnet','annu'].includes(UI.view))UI.view='moi';if(er==='vs'&&!VS_VIEWS.includes(UI.view))UI.view='vie';if(er==='compta')UI.view='compta';if(er==='prof'&&!profViews().includes(UI.view))UI.view=profLanding();if(er==='admin'&&['prof','annu','carnet','moi','mesvis','ppent','mesfrais','compta'].includes(UI.view))UI.view='accueil';
+  if(er==='eleve'&&!ELEVE_VIEWS.includes(UI.view))UI.view='moi';if(er==='eleve'&&UI.stu&&!engOk(UI.stu)&&['carnet','annu'].includes(UI.view))UI.view='moi';if(er==='vs'&&!VS_VIEWS.includes(UI.view))UI.view='vie';if(er==='compta')UI.view='compta';if(er==='prof'&&!profViews().includes(UI.view))UI.view=profLanding();if(er==='admin'&&['prof','annu','carnet','moi','mesvis','ppent','profent','mesfrais','compta'].includes(UI.view))UI.view='accueil';
   if(er==='admin'&&Date.now()-(window.__ls||0)>3000){window.__ls=Date.now();setTimeout(()=>{syncLogins();autoPrep();autoProps().then(()=>autoDD())},50)}
   if(er==='prof'&&Date.now()-(window.__ad||0)>5000){window.__ad=Date.now();setTimeout(autoDD,80)}
   {const gg=er==='admin'?navGroup(UI.view)?.g:'';if(gg)document.body.dataset.g=gg;else delete document.body.dataset.g}
@@ -443,7 +444,7 @@ function render(){try{pdocSync()}catch(e){}
   if(er==='ent'){if($('#entF')&&!UI.entForce)return;$('#app').innerHTML=vEnt();wireEnt();return}
   const a=document.activeElement;
   if(['reglages','acces'].includes(UI.view)&&a&&a.closest&&a.closest('#cfg,#codesF')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='file')return;
-  const f={prof:()=>vProf()+calHTML('prof'),moi:vMoi,annu:vAnnu,carnet:vCarnet,vie:vVie,accueil:vHome,signatures:vSign,allocations:vAlloc,pilotage:vPilot,scans:vScans,absences:vAbs,eleves:vEleves,entreprises:vEnts,periodes:vPer,reglages:vCfg,aide:vAide,classes:vClasses,procedure:vProc,archives:vArchives,acces:vAcces,donnees:vDonnees,eleve:vFicheEleve,contacts:vContacts,annee:vAnnee,equipe:vEquipe,ppvis:vPPVis,frais:vFrais,mesvis:()=>vMesVis()+fraisLink()+calHTML('prof'),mesfrais:vMesFrais,compta:vCompta,relances:vRel,ppent:vPPEnt,demarrage:vSetup}[UI.view]||vHome;
+  const f={profent:vProfEnt,prof:()=>vProf()+calHTML('prof'),moi:vMoi,annu:vAnnu,carnet:vCarnet,vie:vVie,accueil:vHome,signatures:vSign,allocations:vAlloc,pilotage:vPilot,scans:vScans,absences:vAbs,eleves:vEleves,entreprises:vEnts,periodes:vPer,reglages:vCfg,aide:vAide,classes:vClasses,procedure:vProc,archives:vArchives,acces:vAcces,donnees:vDonnees,eleve:vFicheEleve,contacts:vContacts,annee:vAnnee,equipe:vEquipe,ppvis:vPPVis,frais:vFrais,mesvis:()=>vMesVis()+fraisLink()+calHTML('prof'),mesfrais:vMesFrais,compta:vCompta,relances:vRel,ppent:vPPEnt,demarrage:vSetup}[UI.view]||vHome;
   const aid=a?.id,pos=a?.selectionStart;
   {const mv=document.querySelector('#tabs [data-v=mesvis]');if(mv){const n=UI.prof?list('missions').filter(m=>m.prof===UI.prof&&m.statut==='proposee').length:0;mv.innerHTML='Mes visites de PFMP'+(n?`<span class="bdg">${n}</span>`:'')}}
   if(er==='eleve'&&S.eleves[UI.stu]?.parti){$('#app').innerHTML='<div class="empty"><h3>Ton accès est fermé</h3><p>Tu ne fais plus partie des élèves inscrits. Si c’est une erreur, contacte le secrétariat des stages.</p></div>';return}
@@ -1636,6 +1637,12 @@ function waitBand(cids){const G={};cids.forEach(id=>{const m=misOf(id);if(m&&m.s
 document.addEventListener('click',ev=>{const a=ev.target.closest&&ev.target.closest('[data-mnot]');if(!a)return;for(const id of a.dataset.mnot.split(',')){const m=misOf(id);if(m)save('missions',id,{...clean(m),notif:iso(today())})}});
 
 /* ---------- professeur principal : entreprises et offres pour aider la classe ---------- */
+function vProfEnt(){
+  const O=offresOuvertes().filter(o=>o.reste>0&&S.entreprises[o.entreprise]&&!vigilance(o.entreprise)).sort((a,b)=>(a.debut||'').localeCompare(b.debut||''));
+  let h=`<section class="sec"><div class="bar" style="margin-bottom:8px"><h2>🔔 Entreprises qui recherchent un stagiaire (${O.length})</h2></div>${O.length?`<div class="scroll"><table class="stack"><thead><tr><th>Entreprise</th><th>Dates</th><th>Classes</th><th>Places</th></tr></thead><tbody>${O.map(o=>{const en=S.entreprises[o.entreprise];return`<tr><td class="nm">${esc(en.raison)}<div class="sub">${esc([en.secteur,en.ville].filter(Boolean).join(' · '))}</div></td><td style="white-space:nowrap">${fd(o.debut)} → ${fd(o.fin)}</td><td>${(o.classes||[]).length?esc(clsName(o.classes)):'toutes'}</td><td>${o.reste}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Aucune offre en cours.</div>'}</section>`;
+  h+=`<section class="sec"><div class="bar" style="margin-bottom:8px"><h2>Annuaire des entreprises partenaires</h2><span class="sp"></span><span class="sub">toutes les entreprises de l’établissement, avec les tuteurs</span></div><iframe class="annf" title="Annuaire des entreprises" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" srcdoc="${esc(annuaireHTML(true,[]))}"></iframe></section>`;
+  return h;
+}
 function vPPEnt(){
   const ids=ppClassIds(),cls=ids.map(i=>({...S.classes[i],id:i})).filter(c=>c.nom);
   if(!cls.length)return'<div class="empty">Vous n’êtes professeur principal d’aucune classe.</div>';
@@ -2557,7 +2564,7 @@ async function siDone(eid,cid){const r=S.ribs[eid];if(r&&ribState(eid)!=='incomp
 /* ---------- rôles : administration / professeur / élève ---------- */
 let role='admin',myName='';
 const effRole=()=>{if(mode==='ent')return'ent';if(codesOn()){if(!mode)return'lock';const m=mode==='admin'&&role!=='admin'||mode==='pp'?'prof':mode;return m==='admin'?(UI.as||'admin'):m}return role==='admin'?(UI.as||'admin'):role};
-const profViews=()=>myClasses().length?['mesvis','mesfrais','prof','ppent','ppvis']:['mesvis','mesfrais'];
+const profViews=()=>myClasses().length?['mesvis','mesfrais','prof','ppent','ppvis']:['mesvis','mesfrais','profent'];
 const profLanding=()=>myClasses().length&&!myProposed().length?'prof':'mesvis';
 const PROF_ACTIONS=new Set(['selPer','print','staffSign','kiosk','kioskOne','spec','copy','asRole','annuaire','suivi','pfiche','ppOff']);
 function mergeEsign(){const E={};for(const r of Object.values(S.esign||{})){if(!r?.conv||!STEPS[r.k])continue;(E[r.conv]=E[r.conv]||{})[r.k]=r}
@@ -2638,7 +2645,7 @@ let lockErr='',mode=ssGet('conv-mode').replace(/^pp$/,'prof'),_s0=(UI.stu=ssGet(
 const hasAdm=()=>!!(S.config.codes&&(S.config.codes.admin||S.config.codes.admin2||S.config.codes.sec));
 const codesOn=()=>true;
 async function codeHash(code,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(code).trim()),'PBKDF2',false,['deriveBits']);return b64e(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:b64d(salt),iterations:200000,hash:'SHA-256'},k,256)))}
-function setMode(m){if(m==='pp')m='prof';mode=m;ssSet('conv-mode',m);lastAct=Date.now();UI.as='';if(m==='eleve')UI.view='moi';else if(m==='vs')UI.view='vie';else if(m==='compta')UI.view='compta';else if(m==='prof')UI.view=profLanding();else if(m==='admin'&&['prof','annu','carnet','moi','mesvis','ppent','mesfrais','compta'].includes(UI.view))UI.view='accueil';render()}
+function setMode(m){if(m==='pp')m='prof';mode=m;ssSet('conv-mode',m);lastAct=Date.now();UI.as='';if(m==='eleve')UI.view='moi';else if(m==='vs')UI.view='vie';else if(m==='compta')UI.view='compta';else if(m==='prof')UI.view=profLanding();else if(m==='admin'&&['prof','profent','annu','carnet','moi','mesvis','ppent','mesfrais','compta'].includes(UI.view))UI.view='accueil';render()}
 function lockNow(){if(HOSTED){window.claude.hosted.signOut();return}mode='';UI.stu='';ssSet('conv-stu','');ssSet('conv-mode','');lockPick='';try{if(dlg.open){delete dlg.dataset.kiosk;dlg.close()}}catch(e){}render()}
 ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},{passive:true,capture:true}));
 setInterval(()=>{if(HOSTED)return;if(mode==='eleve'&&Date.now()-lastAct>300000){lockNow();return}if(codesOn()&&mode&&mode!=='ent'&&Date.now()-lastAct>(+S.config.veille||20)*60000){lockNow();toast('Session verrouillée après inactivité')}},30000);
