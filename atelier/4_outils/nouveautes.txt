@@ -1,1 +1,1 @@
-Rappel de sauvegarde mensuel, bandeau rouge si un enregistrement échoue, message de mise à jour
+Import des professeurs depuis Pronote avec affectation automatique des professeurs principaux
