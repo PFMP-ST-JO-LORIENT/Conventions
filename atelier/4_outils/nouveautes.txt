@@ -1,1 +1,1 @@
-Tous les professeurs ont maintenant l'onglet « Annuaire des entreprises »
+Annuaire en tableau pour les professeurs · import de l'équipe (photo, PDF, Excel) et « Missionner un professeur » · décompte J- avant le stage pour l'élève
