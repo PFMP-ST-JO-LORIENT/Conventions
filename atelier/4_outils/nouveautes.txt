@@ -1,1 +1,1 @@
-Import des professeurs adapté à l'export Pronote (Principal de, Familles, Discipline)
+Import : fichiers illisibles refusés, bouton pour supprimer les fiches de professeurs illisibles
