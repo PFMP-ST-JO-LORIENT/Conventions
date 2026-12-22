@@ -1,0 +1,27 @@
+ATELIER PFMP · Application « Conventions de stage » · LP Saint Joseph La Salle, Lorient
+Copie de sécurité du PROGRAMME (aucune donnée d'élève, d'entreprise ou de professeur).
+Version du 22 décembre 2026.
+
+(à la racine du dépôt)
+   Les fichiers exactement comme sur GitHub (dépôt Conventions-PFMP).
+   config.js contient l'adresse et la clé publique Supabase : ne pas le diffuser,
+   ne pas le redéposer sur GitHub sauf pour réparer.
+2_base_Supabase
+   supabase.sql : le texte d'installation de la base (peut être relancé sans risque).
+   fonction_envoyer-mail : la fonction d'envoi des e-mails.
+3_version_Claude
+   La même application dans sa version Claude (artefact).
+4_outils
+   construire.py : fabrique la version en ligne à partir de la version Claude.
+   nouveautes.txt : le texte affiché dans le message « Application mise à jour ».
+   GUIDE_INSTALLATION.md : la procédure d'installation complète.
+   page_installation_supabase.html : la page avec le bouton « copier le texte SQL ».
+5_exemples
+   Exemples de documents (données fictives).
+
+LES DONNÉES (élèves, conventions, signatures) NE SONT PAS ICI :
+elles sont dans Supabase. Pour les sauvegarder : Espace administration ›
+« 💾 Télécharger la sauvegarde » (rappel automatique chaque mois).
+
+Pour reprendre le travail avec Claude dans une nouvelle conversation : déposer
+ce dossier compressé (.zip) dans la conversation et dire « voici l'atelier PFMP ».
