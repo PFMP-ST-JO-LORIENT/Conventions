@@ -1,1 +1,1 @@
-Bouton « Importer le planning PFMP » sur la page Classes · reconnaissance automatique des noms de classes du lycée
+Nouveau planning des PFMP (accueil administrateur) : par niveau, semaines numérotées, dates dans les barres, filtre Terminales / 1ères / 2ndes / CAP / 3e / BTS
