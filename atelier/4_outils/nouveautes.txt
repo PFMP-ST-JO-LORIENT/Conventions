@@ -1,1 +1,1 @@
-Import : fichiers illisibles refusés, bouton pour supprimer les fiches de professeurs illisibles
+Bouton « Vider la liste des professeurs » pour refaire l'import

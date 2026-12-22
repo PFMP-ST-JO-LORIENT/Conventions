@@ -900,7 +900,7 @@ function vEquipe(){
   </div><div class="bar" style="margin-top:12px"><button class="btn pri" type="submit">Enregistrer l’équipe${HOSTED?'':' et les codes'}</button><span id="eqMsg" class="note" role="alert"></span></div></form>`;
   if(DDS().some(d=>d.nom))h+=`<section class="sec"><h2 style="margin-bottom:4px">Absence d’un DDFPT</h2><p class="sub" style="margin:0">Un DDFPT absent, ou les deux ? Activez le mode absence : les conventions qui arrivent à sa signature sont signées automatiquement par délégation, puis partent au contrôle du secrétariat des stages. Le secrétariat peut aussi l’activer.</p>${DDS().filter(d=>d.nom).map(d=>`<div style="margin-top:8px"><b>${esc(d.nom)}</b>${absCtl(d.key,ddQueue(d.key).length)}</div>`).join('')}</section>`;
   const P=list('profs').sort(byName),orph=[...new Set(list('classes').filter(x=>x.prof&&!x.profId).map(x=>x.prof.trim()))];
-  h+=`<section class="sec"><div class="bar"><h2>Professeurs (${P.length})</h2><span class="sp"></span><button class="btn" data-a="profsImport">Importer une liste</button>${(()=>{const j=junkProfs().length;return j?`<button class="btn" style="border-color:var(--red);color:var(--red)" data-a="profsJunk">🧹 Supprimer les ${j} fiche${j>1?'s':''} illisible${j>1?'s':''}</button>`:''})()}${orph.length?`<button class="btn" data-a="profFromCls">Créer les fiches depuis les classes (${orph.length})</button>`:''}<button class="btn grn" data-a="prof">+ Professeur</button></div>
+  h+=`<section class="sec"><div class="bar"><h2>Professeurs (${P.length})</h2><span class="sp"></span><button class="btn" data-a="profsImport">Importer une liste</button>${(()=>{const j=junkProfs().length;return (j?`<button class="btn" style="border-color:var(--red);color:var(--red)" data-a="profsJunk">🧹 Supprimer les ${j} fiche${j>1?'s':''} illisible${j>1?'s':''}</button>`:'')+(P.length?`<button class="btn" style="border-color:var(--red);color:var(--red)" data-a="profsAll">🗑 Vider la liste pour refaire l’import</button>`:'')})()}${orph.length?`<button class="btn" data-a="profFromCls">Créer les fiches depuis les classes (${orph.length})</button>`:''}<button class="btn grn" data-a="prof">+ Professeur</button></div>
   <p class="sub" style="margin:4px 0 10px">Connexion à l’espace Professeur : <b>identifiant</b> = nom en minuscules attaché, point, initiale du prénom · <b>mot de passe</b> = date de naissance en chiffres, jour-mois-année (${MDP_EX}).</p>
   ${P.length?`<div class="scroll"><table class="stack"><thead><tr><th>Professeur</th><th>Identifiant</th><th>Mot de passe</th><th>Contact</th><th>Professeur principal de</th><th>Signature</th><th></th></tr></thead><tbody>${P.map(p=>{const cl=profCls(p.id),sp=S.signatures[cl[0]?ppKey(cl[0]):'']||null;return`<tr><td class="nm">${esc(profName(p))}</td><td><code>${esc(loginE(p))}</code></td><td>${p.naissance?`<span class="sub">date de naissance</span> <code>${esc(mdpOf(p))}</code>`:'<span class="pill c-none">date de naissance manquante</span>'}</td><td>${esc(p.email||'')}<div class="sub">${esc(p.tel||'')}</div></td><td>${cl.map(x=>esc(x.nom)).join(', ')||'<span class="sub">aucune</span>'}</td><td>${sp?specImg(sp,'Signature'):'<span class="sub">dans son espace</span>'}</td><td><button class="btn sm" data-a="prof" data-n="${p.id}">Modifier</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Aucun professeur principal enregistré.</div>'}</section>`;
   const C=list('classes').sort(byName);
@@ -1621,7 +1621,8 @@ function ppClasses(cell,clsCell,clsByName){
   const ids=[],ok=[],inc=[];for(const n of noms){const id=clsByName[norm(n)];if(id){ids.push(id);ok.push(S.classes[id].nom)}else inc.push(n)}
   return{ids,noms:ok,inconnues:inc,doute:''};
 }
-function junkProfs(){const used=new Set([...list('missions').flatMap(m=>[m.prof,m.par,m.profId]),...list('frais').map(f=>f.prof)].filter(Boolean));return list('profs').filter(p=>!used.has(p.id)&&(!NOM_OK(p.nom)||(p.prenom&&!NOM_OK(p.prenom))))}
+function profsUsed(){return new Set([...list('missions').flatMap(m=>[m.prof,m.par,m.profId]),...list('frais').map(f=>f.prof)].filter(Boolean))}
+function junkProfs(){const used=profsUsed();return list('profs').filter(p=>!used.has(p.id)&&(!NOM_OK(p.nom)||(p.prenom&&!NOM_OK(p.prenom))))}
 function formProfsImport(){
   let data=null;const clsByName=()=>{const M={};list('classes').forEach(c=>M[norm(c.nom)]=c.id);return M};
   const f=openDlg('Importer les professeurs depuis Pronote',`<div class="info">Dans Pronote : <b>Ressources › Professeurs › Liste</b>, affichez les colonnes <b>Civilité, Nom, Prénom, Principal de, Familles, Adresse E-mail, Discipline</b> (et si possible date de naissance, téléphone), puis clic droit sur la liste › <b>Exporter au format CSV</b> (ou copiez-collez la liste). Les professeurs principaux sont <b>affectés automatiquement</b> à leurs classes.</div>
@@ -2053,7 +2054,7 @@ async function readTable(file){const buf=await file.arrayBuffer(),b=new Uint8Arr
   const t=decode(buf),n=Math.min(t.length,20000);let bad=0;for(let i=0;i<n;i++){const c=t.charCodeAt(i);if((c<32&&c!==9&&c!==10&&c!==13)||c===0xFFFD)bad++}
   if(n&&bad/n>0.01){toast('Ce fichier n’est pas un tableau lisible : exportez-le au format CSV (ou .xlsx) puis réessayez');return null}
   return t}
-const NOM_OK=s=>/^[\p{L}][\p{L}\s'’.\-]{0,60}$/u.test(String(s||'').trim());
+const NOM_OK=s=>{s=String(s||'').trim();return/^[A-Za-zÀ-ÖØ-öø-ÿŒœ][A-Za-zÀ-ÖØ-öø-ÿŒœ\s'’.\-]{0,50}$/.test(s)&&!/[ÃÂ][\u0080-\u00BF€-™ ¡-¿]|[ÃÂÐÞßþ]{2}|Ã|Â|Ð|Þ|þ/.test(s)};
 function decode(buf){
   const b=new Uint8Array(buf);
   if(b[0]===0xFF&&b[1]===0xFE)return new TextDecoder('utf-16le').decode(buf);
@@ -4142,6 +4143,12 @@ document.addEventListener('click',ev=>{
   if(a==='prof'){formProf(d.n);return}
   if(a==='props'){formProps();return}
   if(a==='profsImport'){formProfsImport();return}
+  if(a==='profsAll'&&effRole()==='admin'){(async()=>{const used=profsUsed(),P=list('profs'),del=P.filter(p=>!used.has(p.id)),keep=P.length-del.length;
+    const t=prompt(`Vider la liste des professeurs pour refaire l’import ?\n\n• ${del.length} fiche${del.length>1?'s':''} supprimée${del.length>1?'s':''}${keep?`\n• ${keep} conservée${keep>1?'s':''} (déjà utilisée${keep>1?'s':''} dans une mission ou une fiche de frais)`:''}\n• les professeurs principaux des classes sont retirés (l’import suivant les remet)\n• élèves, classes, conventions et entreprises ne sont PAS touchés\n• une sauvegarde est téléchargée d’abord\n\nTapez VIDER pour confirmer :`);
+    if(String(t||'').trim().toUpperCase()!=='VIDER'){toast('Rien n’a été supprimé');return}
+    try{backup()}catch(e){}const ids=new Set(del.map(p=>p.id));
+    for(const c of list('classes'))if(c.profId&&ids.has(c.profId)||(!c.profId&&c.prof&&del.length))await save('classes',c.id,{...clean(c),profId:'',prof:'',email:''},true);
+    let n=0;for(const p of del){await remove('profs',p.id);n++}await syncLogins();render();toast(`${n} fiche${n>1?'s':''} de professeur supprimée${n>1?'s':''}. Vous pouvez refaire l’import.`)})();return}
   if(a==='profsJunk'&&effRole()==='admin'){(async()=>{const J=junkProfs();if(!J.length)return;if(!confirm(`Supprimer ${J.length} fiche${J.length>1?'s':''} de professeur au nom illisible (import d’un fichier mal lu) ?\n\nUne sauvegarde est téléchargée d’abord. Les fiches correctes ne sont pas touchées.`))return;try{backup()}catch(e){}for(const p of J){for(const c of profCls(p.id))await save('classes',c.id,{...clean(c),profId:'',prof:'',email:''},true);await remove('profs',p.id)}await syncLogins();render();toast(`${J.length} fiche${J.length>1?'s':''} illisible${J.length>1?'s':''} supprimée${J.length>1?'s':''}`);})();return}
   if(a==='autoConv'){save('config','etab',{...S.config,autoConv:!autoOn()}).then(()=>{toast(autoOn()?'Préparation automatique activée':'Préparation automatique désactivée');if(autoOn())autoPrep()});return}
   if(a==='prepNow'){autoPrep(true).then(n=>toast(n?`${n} convention(s) pré-remplie(s) créée(s)`:'Toutes les conventions sont déjà prêtes'));return}
