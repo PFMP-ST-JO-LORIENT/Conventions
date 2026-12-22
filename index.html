@@ -346,16 +346,28 @@ async function save(col,id,obj,quiet){
   if(readOnly){toast('Lecture seule : vous ne pouvez pas modifier');return false}
   obj=clean(obj);
   if(col==='config')S.config=obj;else S[col][id]=obj;if(['conventions','esign','profils','entreprises'].includes(col))mergeEsign();if(!quiet)render();
-  if(db){try{await (col==='config'?db.doc('config/etab'):db.collection(col).doc(id)).set(obj);return true}catch(e){fail(e);return false}}
+  if(db){try{await (col==='config'?db.doc('config/etab'):db.collection(col).doc(id)).set(obj);koDone(col,id);return true}catch(e){koAdd(col,id,obj,e);fail(e);return false}}
   persistLocal();return true;
 }
 async function remove(col,id){
   if(col==='conventions'){const c=S.conventions[id],p=S.periodes[c?.periode];if(c&&!c.entreprise&&p&&effRole()==='admin'){const k=skipKey(c.eleve,{...p,id:c.periode}),L=S.config.convSkip||[];if(!L.includes(k))await save('config','etab',{...S.config,convSkip:[...L,k].slice(-3000)},true)}}
   delete S[col][id];render();
-  if(db){try{await db.collection(col).doc(id).delete()}catch(e){fail(e)}}else persistLocal();
+  if(db){try{await db.collection(col).doc(id).delete();koDone(col,id)}catch(e){koAdd(col,id,null,e);fail(e)}}else persistLocal();
 }
+/* ---------- bandeau rouge : enregistrements non effectués ---------- */
+const KO=new Map();
+function koAdd(col,id,obj,e){if(e?.code==='denied'||e?.code==='invalid_argument'||e?.code==='quota_exceeded')return;KO.set(col+'/'+id,{col,id,obj});koShow()}
+function koDone(col,id){if(KO.delete(col+'/'+id))koShow()}
+function koShow(){let b=document.getElementById('koBand');const n=KO.size,off=navigator.onLine===false;
+  if(!n&&!off){b?.remove();return}
+  if(!b){b=document.createElement('div');b.id='koBand';b.setAttribute('role','alert');b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2147483000;background:#b3261e;color:#fff;padding:10px 14px;font:600 15px system-ui,sans-serif;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 2px 10px rgba(0,0,0,.3)';document.body.appendChild(b)}
+  b.innerHTML=`<span style="flex:1;min-width:220px">⚠️ ${n?`${n} modification${n>1?'s':''} <u>non enregistrée${n>1?'s':''}</u> dans la base en ligne.`:''} ${off?'Vous êtes hors connexion internet.':'Vérifiez votre connexion internet.'} Ne fermez pas l’application avant que ce bandeau ait disparu.</span>${n?'<button type="button" id="koRetry" style="background:#fff;color:#b3261e;border:0;border-radius:8px;padding:8px 14px;font:700 14px system-ui;cursor:pointer">Réessayer maintenant</button>':''}`;
+  b.querySelector('#koRetry')?.addEventListener('click',koRetry)}
+async function koRetry(){if(!db)return;const L=[...KO.values()];let ok=0;for(const x of L){try{if(x.obj===null)await db.collection(x.col).doc(x.id).delete();else await (x.col==='config'?db.doc('config/etab'):db.collection(x.col).doc(x.id)).set(x.obj);KO.delete(x.col+'/'+x.id);ok++}catch(e){}}koShow();toast(KO.size?`${ok} enregistrée(s), ${KO.size} toujours en échec : réessayez dans un instant`:'Toutes les modifications sont enregistrées ✓')}
+addEventListener('online',()=>{koShow();if(KO.size)koRetry()});addEventListener('offline',koShow);
+addEventListener('beforeunload',ev=>{if(KO.size){ev.preventDefault();ev.returnValue=''}});
 async function saveBulk(col,items,prog){if(readOnly){toast('Lecture seule');return}for(const[id,o]of items)S[col][id]=clean(o);
-  if(db){for(let i=0;i<items.length;i+=20){await Promise.all(items.slice(i,i+20).map(([id,o])=>db.collection(col).doc(id).set(clean(o)).catch(fail)));prog&&prog(Math.min(i+20,items.length))}}else{persistLocal();prog&&prog(items.length)}}
+  if(db){for(let i=0;i<items.length;i+=20){await Promise.all(items.slice(i,i+20).map(([id,o])=>db.collection(col).doc(id).set(clean(o)).then(()=>koDone(col,id)).catch(e=>{koAdd(col,id,clean(o),e);fail(e)})));prog&&prog(Math.min(i+20,items.length))}}else{persistLocal();prog&&prog(items.length)}}
 function fail(e){if(e?.code==='denied'){toast('Action non autorisée pour votre compte');return}if(e?.code==='invalid_argument'){readOnly=true;toast('Modification refusée (droits en lecture seule)')}else if(e?.code==='quota_exceeded')toast('Base pleine : supprimez d’anciennes données');else toast('Échec de l’enregistrement, réessayez')}
 
 /* ---------- business ---------- */
@@ -438,7 +450,7 @@ function vHome(){
   let h=vieHome()+procHome()+chainBand();
   h+=al.length?`<section class="alert"><div class="bar"><h2>${al.length} alerte${al.length>1?'s':''} sur les stages des ${lim} prochains jours</h2><span class="sp"></span><button class="btn sm" data-a="relanceAll">Relancer par e-mail</button></div><ul>${al.slice(0,12).map(r=>`<li><b>${esc(fullName(r.e))}</b><span class="sub">${esc(S.classes[r.e.classe]?.nom)} · ${esc(r.p.nom)}</span>${r.st.k!=='ok'?`<span class="pill c-${r.st.k}">${r.st.t}</span>`:''}${r.c?vigBadge(r.c.entreprise):''}<span class="pill c-none">${r.d<0?'stage commencé':r.d===0?'aujourd’hui':'J-'+r.d}</span><button class="btn sm" data-a="conv" data-e="${r.e.id}" data-p="${r.perId}">Ouvrir</button></li>`).join('')}</ul>${al.length>12?`<p class="note">… et ${al.length-12} autres (voir Pilotage).</p>`:''}</section>`
    :`<section class="alert ok"><h2>Aucune alerte : tous les stages des ${lim} prochains jours ont leur convention signée</h2></section>`;
-  h=setupBand()+absBanner()+sigBoard()+fraisBand()+feedBox('admin','Fil des signatures')+mineBand()+propBand()+misBand()+h;
+  h=setupBand()+backupBand()+absBanner()+sigBoard()+fraisBand()+feedBox('admin','Fil des signatures')+mineBand()+propBand()+misBand()+h;
   const tA=allocTodo();if(tA.pret||tA.corr)h+=`<section class="alert" style="background:var(--blus);border-color:color-mix(in srgb,var(--blu) 40%,transparent)"><div class="bar"><h2 style="color:var(--blu)">Allocations PFMP : ${tA.pret} élève${tA.pret>1?'s':''} prêt${tA.pret>1?'s':''} à saisir dans APLyPro${tA.corr?`, ${tA.corr} à corriger`:''}</h2><span class="sp"></span><button class="btn sm" data-v="allocations">Ouvrir</button></div></section>`;
   const at=list('arrets').filter(a=>arretTodo(a).length);
   if(at.length)h+=`<section class="alert"><div class="bar"><h2>${at.length} absence${at.length>1?'s':''} en PFMP à traiter</h2><span class="sp"></span><button class="btn sm" data-v="absences">Voir les absences</button></div><p style="margin:0">${esc([...new Set(at.flatMap(arretTodo))].join(' · '))}</p></section>`;
@@ -2105,7 +2117,10 @@ function formImportEnt(){
 
 /* ---------- données : sauvegarde, export, effacement ---------- */
 async function saveFile(name,blob){if(!dl){toast('Téléchargement indisponible dans cet affichage');return false}try{await dl.save({filename:name,data:blob});return true}catch(e){toast('Téléchargement annulé');return false}}
-function backup(){const data={};COLS.forEach(k=>data[k]=S[k]);data.config=S.config;saveFile(`Sauvegarde_conventions_${iso(today())}.json`,new Blob([JSON.stringify({app:'conventions-stage',version:4,date:new Date().toISOString(),data})],{type:'application/json'}))}
+function backup(){const data={};COLS.forEach(k=>data[k]=S[k]);data.config=S.config;saveFile(`Sauvegarde_conventions_${iso(today())}.json`,new Blob([JSON.stringify({app:'conventions-stage',version:4,date:new Date().toISOString(),data})],{type:'application/json'}));if(effRole()==='admin')save('config','etab',{...S.config,lastBackup:{at:new Date().toISOString(),par:(()=>{try{const m=window.claude?.hosted?.membre;return m?(m.nom&&m.nom!=='Administration'?m.nom:m.email||''):'Administration'}catch(e){return''}})()}},true).then(()=>render())}
+const BK_DAYS=30;
+function backupBand(){if(effRole()!=='admin')return'';const b=S.config.lastBackup,n=b?.at?Math.floor((Date.now()-new Date(b.at))/864e5):null;if(n!==null&&n<BK_DAYS)return'';const nb=list('eleves',1).length+list('conventions',1).length;if(n===null&&!nb)return'';
+  return`<section class="sec bkb" style="border-left:5px solid var(--org);background:#fff8e6"><div class="bar"><div><h2 style="margin:0">💾 ${n===null?'Aucune sauvegarde n’a encore été faite':`Dernière sauvegarde il y a ${n} jours`}</h2><p class="sub" style="margin:4px 0 0">Pensez à télécharger une sauvegarde complète chaque mois, et à la ranger sur le serveur ou l’ENT du lycée. Elle permet de tout restaurer en cas de problème.${b?.par?` Dernière faite par ${esc(b.par)} le ${fd(b.at.slice(0,10))}.`:''}</p></div><span class="sp"></span><button class="btn pri" data-a="backup">💾 Télécharger la sauvegarde</button></div></section>`}
 function exportCsv(){
   const q=v=>{v=String(v??'');return/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const head=['Période','Classe','Nom','Prénom','Entreprise','SIRET','Ville','Tuteur','Début','Fin','Statut','Envoyée','Signée élève','Signée entreprise','Signée établissement','Jours prévus','Jours d’absence','Visites / appels','Signatures électroniques'];
@@ -3323,7 +3338,7 @@ function comptesHTML(){
   const moi=window.claude.hosted.membre?.user_id;
   const ad=ACC.membres.filter(m=>m.role!=='eleve').sort((a,b)=>(a.nom||a.email).localeCompare(b.nom||b.email,'fr'));
   let h=`<section class="sec" style="max-width:980px"><h2 style="margin-bottom:6px">Comptes des adultes</h2>
-  <p class="note" style="margin:0 0 10px">Chaque adulte a son propre compte. Pour ajouter quelqu’un : <b>invitez son adresse e-mail</b>, puis envoyez-lui le lien de l’application. Il choisit « Je suis un adulte » › « Créer mon compte » avec cette même adresse.</p>
+  <p class="note" style="margin:0 0 10px">Chaque adulte a son propre compte. Pour ajouter quelqu’un : <b>invitez son adresse e-mail</b>, puis envoyez-lui le lien de l’application. Il choisit « Administration · comptabilité » › « Créer mon compte (sur invitation) » avec cette même adresse.</p>
   <div class="bar" style="margin-bottom:8px"><button class="btn pri" data-a="accInvite">+ Inviter un adulte</button><button class="btn" data-a="accLink">Copier le lien de l’application</button><span class="sp"></span><button class="btn sm" data-a="accReload">Actualiser</button></div>
   <table class="stack"><thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Classes</th><th></th></tr></thead><tbody>
   ${ad.map(m=>`<tr><td data-l="Nom"><b>${esc(m.nom||'—')}</b>${m.user_id===moi?' <span class="sub">(vous)</span>':''}</td><td data-l="E-mail">${esc(m.email)}</td><td data-l="Rôle">${ROLE_S[m.role]||m.role}</td><td data-l="Classes">${esc(accCls(m.classes))||'—'}</td><td><button class="btn sm" data-a="accEdit" data-u="${m.user_id}">Modifier</button>${m.user_id!==moi?` <button class="btn sm del" data-a="accDel" data-u="${m.user_id}">Retirer</button>`:''}</td></tr>`).join('')}
@@ -4222,7 +4237,7 @@ render();
   for(const c of COLS)db.collection(c).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S[c]=o;if(['conventions','esign','profils','entreprises'].includes(c))mergeEsign();done(s.metadata);later()},()=>{if(['scans','ribs','pieces'].includes(c)){done({fromCache:false});return}clearTimeout(timer);$('#sync').textContent='Synchronisation interrompue'});
   db.doc('config/etab').onSnapshot(s=>{if(s.exists)S.config={...DEF,...s.data()};if(!s.metadata?.fromCache||s.exists)cfgReady=true;done(s.metadata);later()},()=>{cfgReady=true;later()});setTimeout(()=>{if(!cfgReady){cfgReady=true;render()}},12000);
 })();
-if(location.protocol==="file:")window.__T={annuaireData,get S(){return S},engDocHTML,get PDF_CSS(){return PDF_CSS},list,applySign,stepsOf,paperHTML,ddKeyOf,signerName,annuaireData,periodesSorted,nSig,convPdf,pdfOf,fraisHTML,fraisCalc,frNotifs};
+if(location.protocol==="file:")window.__T={save,koRetry,get KO(){return KO},annuaireData,get S(){return S},engDocHTML,get PDF_CSS(){return PDF_CSS},list,applySign,stepsOf,paperHTML,ddKeyOf,signerName,annuaireData,periodesSorted,nSig,convPdf,pdfOf,fraisHTML,fraisCalc,frNotifs};
 }
 </script>
 </body>
