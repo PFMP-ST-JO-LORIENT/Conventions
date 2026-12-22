@@ -1,1 +1,1 @@
-Bouton « Vider la liste des professeurs » pour refaire l'import
+Suppression des fiches de professeurs corrigée (rapide, confirmation par SUPPRIMER)

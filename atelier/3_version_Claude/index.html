@@ -1621,6 +1621,21 @@ function ppClasses(cell,clsCell,clsByName){
   const ids=[],ok=[],inc=[];for(const n of noms){const id=clsByName[norm(n)];if(id){ids.push(id);ok.push(S.classes[id].nom)}else inc.push(n)}
   return{ids,noms:ok,inconnues:inc,doute:''};
 }
+/* suppression groupée de fiches de professeurs (import raté) : rapide, une seule mise à jour de l'écran */
+function profsPurge(L,mode){const keep=list('profs').length-L.length;
+  const f=openDlg(mode==='tous'?'Vider la liste des professeurs':'Supprimer les fiches illisibles',`<p style="margin-top:0"><b>${L.length} fiche${L.length>1?'s':''} de professeur</b> ${L.length>1?'vont être supprimées':'va être supprimée'}${mode==='tous'?' pour refaire l’import':' (noms illisibles)'}.</p><ul style="margin:0 0 10px;padding-left:20px">${keep?`<li>${keep} fiche${keep>1?'s':''} conservée${keep>1?'s':''}${mode==='tous'?' (déjà utilisée'+(keep>1?'s':'')+' dans une mission ou une fiche de frais)':''}.</li>`:''}<li>Les professeurs principaux concernés sont retirés des classes ; l’import suivant les remet.</li><li><b>Élèves, classes, conventions et entreprises ne sont pas touchés.</b></li><li>Une sauvegarde est téléchargée d’abord.</li></ul><label>Pour confirmer, tapez <b>SUPPRIMER</b><input name="ok" autocomplete="off" required></label><p class="sub" id="pgp" style="margin:8px 0 0"></p>`,
+  '<button class="btn" type="button" id="pgx">Annuler</button><button class="btn" style="background:var(--red);color:#fff;border-color:var(--red)" type="submit" id="pgo2">Supprimer</button>',
+  async d=>{if(String(d.ok||'').trim().toUpperCase()!=='SUPPRIMER'){toast('Tapez SUPPRIMER pour confirmer');return}
+    const go=f.querySelector('#pgo2'),pg=f.querySelector('#pgp');go.disabled=true;pg.textContent='Sauvegarde…';try{backup()}catch(e){}
+    const ids=L.map(p=>p.id),set=new Set(ids);
+    try{pg.textContent='Retrait des professeurs principaux…';for(const c of list('classes'))if(c.profId&&set.has(c.profId))await save('classes',c.id,{...clean(c),profId:'',prof:'',email:''},true);
+      pg.textContent=`Suppression de ${ids.length} fiche(s)…`;
+      if(db&&db.collection('profs').deleteMany){await db.collection('profs').deleteMany(ids);ids.forEach(id=>delete S.profs[id])}
+      else{for(let i=0;i<ids.length;i+=20){await Promise.all(ids.slice(i,i+20).map(id=>{delete S.profs[id];return db?db.collection('profs').doc(id).delete():null}));pg.textContent=`${Math.min(i+20,ids.length)} / ${ids.length}…`}if(!db)persistLocal()}
+      dlg.close();render();toast(`${ids.length} fiche${ids.length>1?'s':''} supprimée${ids.length>1?'s':''}. Vous pouvez refaire l’import.`)}
+    catch(e){go.disabled=false;pg.textContent='';fail(e);toast('La suppression n’a pas abouti : vérifiez la connexion et réessayez')}});
+  f.querySelector('#pgx').onclick=()=>dlg.close();
+}
 function profsUsed(){return new Set([...list('missions').flatMap(m=>[m.prof,m.par,m.profId]),...list('frais').map(f=>f.prof)].filter(Boolean))}
 function junkProfs(){const used=profsUsed();return list('profs').filter(p=>!used.has(p.id)&&(!NOM_OK(p.nom)||(p.prenom&&!NOM_OK(p.prenom))))}
 function formProfsImport(){
@@ -4143,13 +4158,8 @@ document.addEventListener('click',ev=>{
   if(a==='prof'){formProf(d.n);return}
   if(a==='props'){formProps();return}
   if(a==='profsImport'){formProfsImport();return}
-  if(a==='profsAll'&&effRole()==='admin'){(async()=>{const used=profsUsed(),P=list('profs'),del=P.filter(p=>!used.has(p.id)),keep=P.length-del.length;
-    const t=prompt(`Vider la liste des professeurs pour refaire l’import ?\n\n• ${del.length} fiche${del.length>1?'s':''} supprimée${del.length>1?'s':''}${keep?`\n• ${keep} conservée${keep>1?'s':''} (déjà utilisée${keep>1?'s':''} dans une mission ou une fiche de frais)`:''}\n• les professeurs principaux des classes sont retirés (l’import suivant les remet)\n• élèves, classes, conventions et entreprises ne sont PAS touchés\n• une sauvegarde est téléchargée d’abord\n\nTapez VIDER pour confirmer :`);
-    if(String(t||'').trim().toUpperCase()!=='VIDER'){toast('Rien n’a été supprimé');return}
-    try{backup()}catch(e){}const ids=new Set(del.map(p=>p.id));
-    for(const c of list('classes'))if(c.profId&&ids.has(c.profId)||(!c.profId&&c.prof&&del.length))await save('classes',c.id,{...clean(c),profId:'',prof:'',email:''},true);
-    let n=0;for(const p of del){await remove('profs',p.id);n++}await syncLogins();render();toast(`${n} fiche${n>1?'s':''} de professeur supprimée${n>1?'s':''}. Vous pouvez refaire l’import.`)})();return}
-  if(a==='profsJunk'&&effRole()==='admin'){(async()=>{const J=junkProfs();if(!J.length)return;if(!confirm(`Supprimer ${J.length} fiche${J.length>1?'s':''} de professeur au nom illisible (import d’un fichier mal lu) ?\n\nUne sauvegarde est téléchargée d’abord. Les fiches correctes ne sont pas touchées.`))return;try{backup()}catch(e){}for(const p of J){for(const c of profCls(p.id))await save('classes',c.id,{...clean(c),profId:'',prof:'',email:''},true);await remove('profs',p.id)}await syncLogins();render();toast(`${J.length} fiche${J.length>1?'s':''} illisible${J.length>1?'s':''} supprimée${J.length>1?'s':''}`);})();return}
+  if(a==='profsJunk'&&effRole()==='admin'){const J=junkProfs();if(J.length)profsPurge(J,'illisibles');return}
+  if(a==='profsAll'&&effRole()==='admin'){const used=profsUsed();profsPurge(list('profs').filter(p=>!used.has(p.id)),'tous');return}
   if(a==='autoConv'){save('config','etab',{...S.config,autoConv:!autoOn()}).then(()=>{toast(autoOn()?'Préparation automatique activée':'Préparation automatique désactivée');if(autoOn())autoPrep()});return}
   if(a==='prepNow'){autoPrep(true).then(n=>toast(n?`${n} convention(s) pré-remplie(s) créée(s)`:'Toutes les conventions sont déjà prêtes'));return}
   if(a==='profFromCls'){profFromCls();return}

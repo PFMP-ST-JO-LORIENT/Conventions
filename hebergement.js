@@ -255,6 +255,15 @@
     if (error) throw erreur(error);
     col(c).delete(id); emit(c);
   }
+  async function effacerLot(c, ids) {
+    for (let i = 0; i < ids.length; i += 100) {
+      const lot = ids.slice(i, i + 100);
+      const { error } = await sb.from('docs').delete().eq('col', c).in('id', lot);
+      if (error) throw erreur(error);
+      lot.forEach(id => col(c).delete(id));
+    }
+    emit(c);
+  }
   const ref = (c, id) => ({
     set: o => ecrire(c, id, JSON.parse(JSON.stringify(o))),
     delete: () => effacer(c, id),
@@ -263,6 +272,7 @@
   const db = {
     collection: c => ({
       doc: id => ref(c, id),
+      deleteMany: ids => effacerLot(c, ids),
       onSnapshot(cb, err) { (subs[c] = subs[c] || []).push(() => cb(snap(c))); if (charge) cb(snap(c)); return () => {}; }
     }),
     doc: path => { const [c, id] = path.split('/'); return ref(c, id); }
