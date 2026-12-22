@@ -1,1 +1,1 @@
-Annuaire en tableau pour les professeurs · import de l'équipe (photo, PDF, Excel) et « Missionner un professeur » · décompte J- avant le stage pour l'élève
+Professeurs : même interface Entreprises que l'administration (secteurs, recherche, fiche) · équipe et « Missionner » même sans période ni convention
