@@ -1,1 +1,1 @@
-Professeurs : même interface Entreprises que l'administration (secteurs, recherche, fiche) · équipe et « Missionner » même sans période ni convention
+Planning des PFMP simplifié pour les professeurs : « Mes classes » ou tout le lycée, par niveau, avec la liste des prochaines PFMP
