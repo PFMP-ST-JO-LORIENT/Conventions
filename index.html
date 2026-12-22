@@ -255,8 +255,8 @@ nav [data-g=suivi]{--tc:var(--s-lgr);--tt:#132000}nav [data-g=frais]{--tc:#b5541
 .engb{margin:0 0 12px;padding:14px;border-radius:14px;border:2px solid var(--org);background:color-mix(in srgb,var(--org) 8%,var(--card))}.engd{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--grn) 10%,var(--card));margin-bottom:6px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').tHead?.rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<meta name="pfmp-version" content="2026-12-22T20:35:22Z">
-<meta name="pfmp-note" content="Import du planning PFMP (PDF) dans Classes &amp; PFMP · toutes les entreprises de l&#x27;administration visibles dans l&#x27;annuaire des professeurs">
+<meta name="pfmp-version" content="2026-12-22T20:40:49Z">
+<meta name="pfmp-note" content="Bouton « Importer le planning PFMP » sur la page Classes · reconnaissance automatique des noms de classes du lycée">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a2f6e">
@@ -524,7 +524,7 @@ function vClasses(){
   const pers=periodesSorted().filter(p=>(p.classes||[]).includes(c.id));
   if(!UI.per||!pers.some(p=>p.id===UI.per))UI.per=(pers.find(p=>days(p.fin)>=0)||pers[pers.length-1]||{}).id||'';
   const nxt=x=>{const p=periodesSorted().find(p=>(p.classes||[]).includes(x.id)&&days(p.fin)>=0);if(!p)return'<span class="sub">aucune PFMP à venir</span>';const r=rows(p.id).filter(y=>y.e.classe===x.id),k=counts(r);return`<span class="sub">${esc(p.nom)} · ${fd(p.debut)}</span><span class="sub">${k.ok}/${r.length} signées</span>`};
-  let h=`<div class="clsg">${cls.map(x=>`<button class="clsc" data-a="selCls" data-c="${x.id}" aria-pressed="${x.id===c.id}"><b>${esc(x.nom)}</b><span class="sub">${list('eleves').filter(e=>e.classe===x.id).length} élèves${x.prof?' · '+esc(x.prof):''}</span>${nxt(x)}</button>`).join('')}</div>`;
+  let h=(effRole()==='admin'?`<div class="bar" style="margin-bottom:10px"><span class="sub">Les dates de PFMP de toutes les classes peuvent être remplies d’un coup à partir du planning annuel.</span><span class="sp"></span><button class="btn grn" data-a="planImport">📅 Importer le planning PFMP (PDF)</button></div>`:'')+`<div class="clsg">${cls.map(x=>`<button class="clsc" data-a="selCls" data-c="${x.id}" aria-pressed="${x.id===c.id}"><b>${esc(x.nom)}</b><span class="sub">${list('eleves').filter(e=>e.classe===x.id).length} élèves${x.prof?' · '+esc(x.prof):''}</span>${nxt(x)}</button>`).join('')}</div>`;
   h+=`<section class="sec"><div class="bar"><h2>${esc(c.nom)}</h2><span class="sub">${els.length} élève${els.length>1?'s':''}${c.prof?` · Professeur principal : ${esc(c.prof)}`:''}${c.email?` · ${esc(c.email)}`:''}</span><span class="sp"></span>
   <button class="btn" data-a="cls" data-n="${c.id}">Modifier la classe</button><button class="btn" data-a="goEleves" data-c="${c.id}">Voir les élèves</button><button class="btn grn" data-a="newPerCls" data-c="${c.id}">+ Période PFMP</button></div>`;
   h+=pers.length?`<div class="pers" style="margin-top:10px">${pers.map(p=>{const r=rows(p.id).filter(y=>y.e.classe===c.id),k=counts(r),t=r.length||1,d=days(p.debut),past=days(p.fin)<0;return`<div class="per" aria-pressed="${p.id===UI.per}" style="position:relative"><button class="perb" data-a="selPer" data-p="${p.id}" aria-label="Afficher ${esc(p.nom)}"></button><div class="bar"><h3>${esc(p.nom)}</h3><span class="sp"></span>${past?'<span class="sub">terminée</span>':d>0?`<span class="j">J-${d}</span>`:'<span class="j" style="color:var(--grn)">en cours</span>'}</div><div class="d"><span style="white-space:nowrap">${fd(p.debut)} → ${fd(p.fin)}</span>${(p.classes||[]).length>1?` · avec ${esc(clsName(p.classes.filter(i=>i!==c.id)))}`:''}</div><div class="prog">${['ok','run','draft','none'].filter(x=>k[x]).map(x=>`<i class="c-${x}" style="width:${k[x]/t*100}%"></i>`).join('')}</div><div class="leg"><em class="c-ok">${k.ok} signées</em><em class="c-run">${k.run} en cours</em><em class="c-draft">${k.draft} à envoyer</em><em class="c-none">${k.none} sans</em></div><div class="bar" style="margin-top:6px;position:relative;z-index:1"><button class="btn sm" data-a="newPer" data-p="${p.id}">Modifier les dates</button><button class="btn sm" data-a="zipConv" data-p="${p.id}" data-c="${c.id}">Télécharger les conventions (.zip)</button></div></div>`}).join('')}</div>`
@@ -2057,13 +2057,19 @@ async function planParse(buf){
   const Y1=y1||+schoolYear(iso(today())).slice(0,4),yr=mo=>mo>=8?Y1:Y1+1,dt=(d,mo)=>`${yr(mo)}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
   return{annee:`${Y1}-${Y1+1}`,rows:out.map(o=>({label:o.label,ranges:o.ranges.map(z=>({debut:dt(z.d1,z.m1),fin:dt(z.d2,z.m2)})).filter(z=>pd(z.debut)&&pd(z.fin)&&z.fin>=z.debut).sort((a,b)=>a.debut.localeCompare(b.debut))}))};
 }
-function planKeys(label){const t=String(label).replace(/["“”].*$/,'').trim(),n=norm(t).toUpperCase();
-  const lv=/^TERM/.test(n)?'T':/^1ERE/.test(n)?'1':/^2NDE/.test(n)?'2':'';const cap=/\bCAP\b/.test(n);
-  const rest=n.replace(/^(TERM|1ERE|2NDE)\s*/,'').replace(/^PRO\s*/,'').replace(/^CAP\s*/,'').trim(),w=rest.split(/\s+/).filter(Boolean),sp=w.join(''),s1=w[0]||'';
-  const K=new Set([n.replace(/\s/g,'')]);if(lv&&s1){const P=cap?['C'+lv,'CAP'+lv,lv+'CAP']:['P'+lv,lv,lv==='T'?'TERM':lv==='1'?'1ERE':'2NDE'];for(const p of P){K.add(p+sp);}}
-  return{full:K,first:lv&&s1?new Set((cap?['C'+lv,'CAP'+lv]:['P'+lv,lv]).map(p=>p+s1)):new Set()}}
-function planMatch(label,C){const k=planKeys(label),cn=c=>norm(c.nom).toUpperCase().replace(/\s/g,'');
-  const a=C.filter(c=>k.full.has(cn(c)));if(a.length===1)return a[0].id;if(/marine|allemagne|\bg\d\b|"/i.test(label))return'';const b=C.filter(c=>k.first.has(cn(c)));return b.length===1?b[0].id:''}
+function planCands(label){let n=norm(String(label)).toUpperCase().replace(/\(.*?\)/g,' ').replace(/["“”].*$/,'').replace(/\./g,' ').replace(/\s+/g,' ').trim();
+  if(/\bG\d\b|MARINE|ALLEMAGNE/.test(n))return[];
+  const lv=/^TERM/.test(n)?'T':/^1ERE/.test(n)?'1':/^2NDE/.test(n)?'2':'',cap=/\bCAP\b/.test(n);
+  let r=n.replace(/^(TERM|1ERE|2NDE)\s*/,'').replace(/^PRO\s*/,'').replace(/^CAP\s*/,'').trim();
+  const A={MFER:['MFER','ENER'],ICCER:['ICCER','ENER'],'TERTIAIRE A':['MRCA','TERTA'],'TERTIAIRE B':['MRCB','TERTB'],ELECTRICIEN:['ELEC'],'MIS-MIT':['MIST','MISMIT'],'MIS MIT':['MIST','MISMIT'],'MISMIT':['MIST','MISMIT'],CIEL:['CIEL']};
+  const sp=A[r]||[r.replace(/[\s-]/g,'')],C=new Set();
+  if(/^3 ?PM ?([AB])$/.test(n)){const g=n.slice(-1);['P3PM'+g,'3PM'+g].forEach(x=>C.add(x));return[...C]}
+  if(/^FCIL/.test(n)){['PFCIL','FCIL'].forEach(x=>C.add(x));return[...C]}
+  if(!lv||!r)return[n.replace(/\s/g,'')];
+  const cl=cap?(lv==='T'?'2':'1'):lv;
+  for(const x of sp){if(cap){['PC'+cl,'C'+cl,'CAP'+cl].forEach(p=>C.add(p+x))}else{['P'+lv,lv].forEach(p=>C.add(p+x));if(x==='CIEL')['SCIEL'+(lv==='1'?'1':'2')].forEach(y=>C.add(y))}}
+  return[...C]}
+function planMatch(label,C){const k=planCands(label),cn=c=>norm(c.nom).toUpperCase().replace(/[\s.-]/g,'');for(const x of k){const a=C.filter(c=>cn(c)===x);if(a.length===1)return a[0].id}return''}
 function formPlanning(){
   let P=null;const C=list('classes').sort(byName),fr=x=>fd(x);
   const f=openDlg('Importer le planning des PFMP',`<div class="info">Déposez le <b>PDF du planning annuel des PFMP</b> (le tableau avec une ligne par classe). L’application lit les dates de chaque ligne et vous propose de créer les périodes. <b>Rien n’est créé avant votre validation</b>, et aucune période existante n’est supprimée.</div><label style="margin-top:12px">Planning (PDF)<input id="plf" type="file" accept="application/pdf,.pdf"></label><p class="sub" id="plst" style="margin:8px 0 0"></p><div id="plres" style="margin-top:10px"></div>`,
@@ -2072,8 +2078,8 @@ function formPlanning(){
       let np=0,nc=0;for(const g of plan.add){const ex=list('periodes').find(p=>p.debut===g.debut&&p.fin===g.fin);if(ex){const cl=[...new Set([...(ex.classes||[]),...g.classes])];await save('periodes',ex.id,{...clean(ex),classes:cl},true)}else{await save('periodes',uid(),{nom:`PFMP du ${fr(g.debut)} au ${fr(g.fin)}`,debut:g.debut,fin:g.fin,classes:g.classes},true);np++}nc+=g.classes.length}
       dlg.close();render();toast(`${np} période${np>1?'s':''} créée${np>1?'s':''}, ${nc} affectation${nc>1?'s':''} de classe. Rien n’a été supprimé.`)});
   const sel=()=>[...f.querySelectorAll('select[data-r]')].map(s=>({r:+s.dataset.r,c:s.value}));
-  const build=()=>{const M=new Map(),skip=[],dbl={};for(const{r,c}of sel()){if(!c)continue;dbl[c]=(dbl[c]||0)+1;for(const z of P.rows[r].ranges){const clash=list('periodes').find(p=>(p.classes||[]).includes(c)&&overlaps(p.debut,p.fin,z.debut,z.fin));if(clash){if(!(clash.debut===z.debut&&clash.fin===z.fin))skip.push(`${S.classes[c].nom} ${fr(z.debut)}–${fr(z.fin)} (chevauche « ${clash.nom} »)`);continue}const k=z.debut+'|'+z.fin;if(!M.has(k))M.set(k,{debut:z.debut,fin:z.fin,classes:[]});const g=M.get(k);if(!g.classes.includes(c))g.classes.push(c)}}
-    return{add:[...M.values()].sort((a,b)=>a.debut.localeCompare(b.debut)),skip,dbl:Object.entries(dbl).filter(([,n])=>n>1).map(([c])=>S.classes[c].nom)}};
+  const build=()=>{const M=new Map(),skip=[],dbl={};for(const{r,c}of sel()){if(!c)continue;const sig=P.rows[r].ranges.map(z=>z.debut+z.fin).join();(dbl[c]=dbl[c]||new Set()).add(sig);for(const z of P.rows[r].ranges){const clash=list('periodes').find(p=>(p.classes||[]).includes(c)&&overlaps(p.debut,p.fin,z.debut,z.fin));if(clash){if(!(clash.debut===z.debut&&clash.fin===z.fin))skip.push(`${S.classes[c].nom} ${fr(z.debut)}–${fr(z.fin)} (chevauche « ${clash.nom} »)`);continue}const k=z.debut+'|'+z.fin;if(!M.has(k))M.set(k,{debut:z.debut,fin:z.fin,classes:[]});const g=M.get(k);if(!g.classes.includes(c))g.classes.push(c)}}
+    return{add:[...M.values()].sort((a,b)=>a.debut.localeCompare(b.debut)),skip,dbl:Object.entries(dbl).filter(([,n])=>n.size>1).map(([c])=>S.classes[c].nom)}};
   const sum=()=>{const b=build(),n=b.add.reduce((t,g)=>t+g.classes.length,0);f.querySelector('#plsum').innerHTML=`${b.add.length} période${b.add.length>1?'s':''} · ${n} affectation${n>1?'s':''}`;f.querySelector('#plgo').disabled=!b.add.length;
     const w=f.querySelector('#plwarn');if(w)w.innerHTML=(b.dbl.length?`<div class="sub" style="color:var(--org)">⚠️ Même classe choisie sur plusieurs lignes : ${b.dbl.map(esc).join(', ')}.</div>`:'')+(b.skip.length?`<div class="sub">Déjà enregistrées ou en conflit (non recréées) : ${b.skip.map(esc).join(' · ')}</div>`:'')};
   f.querySelector('#plf').onchange=async ev=>{const file=ev.target.files[0];if(!file)return;const st=f.querySelector('#plst');st.textContent='Lecture du planning…';

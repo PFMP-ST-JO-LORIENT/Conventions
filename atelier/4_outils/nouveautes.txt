@@ -1,1 +1,1 @@
-Import du planning PFMP (PDF) dans Classes & PFMP · toutes les entreprises de l'administration visibles dans l'annuaire des professeurs
+Bouton « Importer le planning PFMP » sur la page Classes · reconnaissance automatique des noms de classes du lycée
