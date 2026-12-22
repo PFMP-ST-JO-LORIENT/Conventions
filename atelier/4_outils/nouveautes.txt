@@ -1,1 +1,1 @@
-Nouveau planning des PFMP (accueil administrateur) : par niveau, semaines numérotées, dates dans les barres, filtre Terminales / 1ères / 2ndes / CAP / 3e / BTS
+Annuaire des professeurs : toutes les entreprises affichées, sans secteur présélectionné
