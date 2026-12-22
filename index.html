@@ -255,8 +255,8 @@ nav [data-g=suivi]{--tc:var(--s-lgr);--tt:#132000}nav [data-g=frais]{--tc:#b5541
 .engb{margin:0 0 12px;padding:14px;border-radius:14px;border:2px solid var(--org);background:color-mix(in srgb,var(--org) 8%,var(--card))}.engd{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--grn) 10%,var(--card));margin-bottom:6px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').tHead?.rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<meta name="pfmp-version" content="2026-12-22T15:32:46Z">
-<meta name="pfmp-note" content="Import des professeurs depuis Pronote avec affectation automatique des professeurs principaux">
+<meta name="pfmp-version" content="2026-12-22T15:35:00Z">
+<meta name="pfmp-note" content="Import des professeurs adapté à l&#x27;export Pronote (Principal de, Familles, Discipline)">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a2f6e">
@@ -1623,7 +1623,8 @@ function formPPOff(){
 }
 function misBand(){if(effRole()!=='admin')return'';const n=list('visitecr').filter(r=>r.alerte||r.bilan==='pb').length;return n?`<section class="alert"><div class="bar"><h2>${n} visite${n>1?'s':''} de PFMP signale${n>1?'nt':''} un point particulier</h2><span class="sp"></span><button class="btn" data-v="ppvis">Voir les visites</button></div></section>`:''}
 /* import des professeurs : export Pronote (avec professeurs principaux) ou copier-coller */
-const FIELDS_PROF=[['nomPrenom','Professeur (NOM Prénom dans une colonne)',['professeur','professeurs','enseignant','nom prenom','nom et prenom','personnel']],['nom','Nom',['nom','nom d usage','nom de famille']],['prenom','Prénom',['prenom','prenoms']],['naissance','Date de naissance',['ne e le','nee le','ne le','date de naissance','naissance','date naissance','ne e']],['email','E-mail',['e mail','email','courriel','adresse e mail','adresse email','mail','e mail personnel']],['tel','Téléphone',['tel portable','telephone portable','portable','mobile','telephone','tel']],['pp','Professeur principal de (classes)',['professeur principal','prof principal','prof principal de','professeur principal de','pp','prof princ','professeurs principaux']],['classes','Classes enseignées',['classes','classe','classes enseignees','groupes']]];
+const FIELDS_PROF=[['nomPrenom','Professeur (NOM Prénom dans une colonne)',['professeur','professeurs','enseignant','nom prenom','nom et prenom','personnel']],['nom','Nom',['nom','nom d usage','nom de famille']],['prenom','Prénom',['prenom','prenoms']],['naissance','Date de naissance',['ne e le','nee le','ne le','date de naissance','naissance','date naissance','ne e']],['email','E-mail',['e mail','email','courriel','adresse e mail','adresse email','mail','e mail personnel']],['tel','Téléphone',['tel portable','telephone portable','portable','mobile','telephone','tel']],['pp','Professeur principal de (classes)',['principal de','professeur principal','prof principal','prof principal de','professeur principal de','pp','prof princ','professeurs principaux','principal']],['classes','Classes enseignées',['classes','classe','classes enseignees','groupes']],['civ','Civilité',['civilite','civ']],['discipline','Discipline',['discipline','matiere','matieres','disciplines']],['famille','Familles (pour trier)',['familles','famille']]];
+const capW=s=>/[a-zà-ÿ]/.test(s)?s:String(s).toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
 const OUI=/^(oui|o|x|1|yes|vrai|✓|✔|pp)$/i;
 function ppClasses(cell,clsCell,clsByName){
   const v=String(cell||'').trim();if(!v||/^(non|n|0|-|faux)$/i.test(v))return{ids:[],noms:[],inconnues:[],doute:''};
@@ -1634,10 +1635,10 @@ function ppClasses(cell,clsCell,clsByName){
 }
 function formProfsImport(){
   let data=null;const clsByName=()=>{const M={};list('classes').forEach(c=>M[norm(c.nom)]=c.id);return M};
-  const f=openDlg('Importer les professeurs depuis Pronote',`<div class="info">Dans Pronote : <b>Ressources › Professeurs › Liste</b>, affichez les colonnes <b>nom, prénom, date de naissance, e-mail, téléphone</b> et <b>professeur principal</b>, puis clic droit sur la liste › <b>Exporter au format CSV</b> (ou copiez-collez la liste). Les professeurs principaux sont <b>affectés automatiquement</b> à leurs classes.</div>
+  const f=openDlg('Importer les professeurs depuis Pronote',`<div class="info">Dans Pronote : <b>Ressources › Professeurs › Liste</b>, affichez les colonnes <b>Civilité, Nom, Prénom, Principal de, Familles, Adresse E-mail, Discipline</b> (et si possible date de naissance, téléphone), puis clic droit sur la liste › <b>Exporter au format CSV</b> (ou copiez-collez la liste). Les professeurs principaux sont <b>affectés automatiquement</b> à leurs classes.</div>
   <label style="margin-top:12px">Fichier Excel, CSV ou TXT<input id="f-pfile" type="file" accept=".xlsx,.csv,.txt,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
   <label style="margin-top:12px">… ou collez la liste ici<textarea id="f-ptxt" rows="6" placeholder="Nom;Prénom;Né(e) le;E-mail;Téléphone;Professeur principal\nLE GOFF;Marie;07/03/1980;m.legoff@lycee.fr;06 00 00 00 00;1MRC"></textarea></label>
-  <div id="pmap" style="margin-top:12px"></div><div id="pprev" style="margin-top:10px"></div>
+  <div id="pmap" style="margin-top:12px"></div><div id="pfam" style="margin-top:10px"></div><div id="pprev" style="margin-top:10px"></div>
   <div class="info" style="margin-top:10px">🔒 <b>L’import n’efface jamais rien.</b> Les professeurs déjà présents (même nom et prénom) sont complétés ; une case vide ne remplace pas une information déjà saisie. Importez <b>d’abord les élèves</b> : les classes doivent exister pour l’affectation des professeurs principaux.</div>`,
   `<span class="sub" id="pstat"></span><span class="sp"></span><button class="btn pri" type="submit" id="pgo" disabled>Importer</button>`,
   async()=>{if(!data)return;f.querySelector('#pgo').disabled=true;const plan=build();let n=0,u=0,pp=0;
@@ -1646,19 +1647,25 @@ function formProfsImport(){
     for(const x of plan.rows)for(const cid of x.pp.ids){const c=S.classes[cid],o=S.profs[x.newId]||x.obj;if(!c)continue;if(c.profId!==x.newId||c.prof!==profName(o)||c.email!==(o.email||'')){await save('classes',cid,{...clean(c),profId:x.newId,prof:profName(o),email:o.email||''},true);pp++}}
     dlg.close();render();toast(`${n} professeur${n>1?'s':''} ajouté${n>1?'s':''}, ${u} mis à jour, ${pp} classe${pp>1?'s':''} avec professeur principal affecté. Aucune donnée supprimée.`)});
   const readMap=()=>{const m={};FIELDS_PROF.forEach(([k])=>{const x=f.querySelector('#pm-'+k);m[k]=x?+x.value:-1});return m};
-  const build=()=>{const m=readMap(),P=list('profs'),CB=clsByName(),rows=[],seen=new Set(),attrib={};
+  const build=()=>{const m=readMap(),P=list('profs'),CB=clsByName(),rows=[],seen=new Set(),attrib={},FAM=famSel();let ign=0,horsFam=0;
     for(const r of data.rows){const g=k=>m[k]>=0?String(r[m[k]]??'').trim():'';let nom=g('nom'),prenom=g('prenom');if(!nom&&g('nomPrenom'))[nom,prenom]=splitEleve(g('nomPrenom'));if(!nom||/^nom$/i.test(nom))continue;
-      const k=norm(nom+' '+prenom);if(seen.has(k))continue;seen.add(k);
+      if(m.civ>=0&&!g('civ')&&!g('email')){ign++;continue}
+      const pp0=ppClasses(g('pp'),g('classes'),CB);if(m.famille>=0&&FAM&&!pp0.ids.length){const fs=famsOf(g('famille'));if(!(fs.length?fs:['(sans famille)']).some(x=>FAM.has(x))){horsFam++;continue}}
+      prenom=capW(prenom);const k=norm(nom+' '+prenom);if(seen.has(k))continue;seen.add(k);
       const ex=P.find(p=>norm(p.nom)===norm(nom)&&norm(p.prenom)===norm(prenom)),obj={...(ex?clean(ex):{}),nom:upN(nom),prenom:ex?.prenom||prenom};
-      const nais=toIso(g('naissance'));if(nais)obj.naissance=nais;if(g('email'))obj.email=g('email');if(g('tel'))obj.tel=g('tel');
-      const pp=ppClasses(g('pp'),g('classes'),CB);pp.ids.forEach(c=>attrib[c]=(attrib[c]||0)+1);rows.push({id:ex?.id||'',obj,pp,nom:profName(obj)})}
-    return{rows,attrib}};
-  const prev=()=>{if(!data)return;const{rows,attrib}=build(),m=readMap(),nw=rows.filter(x=>!x.id).length,up=rows.length-nw,withPP=rows.filter(x=>x.pp.ids.length),inc=[...new Set(rows.flatMap(x=>x.pp.inconnues))],dou=rows.filter(x=>x.pp.doute),dbl=Object.entries(attrib).filter(([,v])=>v>1).map(([c])=>S.classes[c].nom);
+      const nais=toIso(g('naissance'));if(nais)obj.naissance=nais;if(g('email'))obj.email=g('email');if(g('tel'))obj.tel=g('tel');if(g('discipline'))obj.discipline=g('discipline');if(g('civ'))obj.civ=g('civ');
+      const pp=pp0;pp.ids.forEach(c=>attrib[c]=(attrib[c]||0)+1);rows.push({id:ex?.id||'',obj,pp,nom:profName(obj)})}
+    return{rows,attrib,ign,horsFam}};
+  const famsOf=v=>String(v||'').split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
+  const famSel=()=>{const b=f.querySelector('#pfam');if(!b||!b.querySelector('input'))return null;return new Set([...b.querySelectorAll('input:checked')].map(x=>x.value))};
+  const famBox=()=>{const m=readMap(),b=f.querySelector('#pfam');if(m.famille<0){b.innerHTML='';return}const C={};for(const r of data.rows){const fs=famsOf(r[m.famille]);(fs.length?fs:['(sans famille)']).forEach(x=>C[x]=(C[x]||0)+1)}
+    b.innerHTML=`<p style="font-weight:500;margin:0 0 4px">Familles à importer</p><p class="sub" style="margin:0 0 6px">Décochez celles qui ne concernent pas les PFMP (collège, supérieur…). Un professeur principal d’une classe de l’application est toujours importé.</p><div class="chk">${Object.entries(C).sort().map(([x,n])=>`<label><input type="checkbox" value="${esc(x)}" checked> ${esc(x)} <span class="sub">(${n})</span></label>`).join('')}</div>`};
+  const prev=()=>{if(!data)return;const{rows,attrib,ign,horsFam}=build(),m=readMap(),nw=rows.filter(x=>!x.id).length,up=rows.length-nw,withPP=rows.filter(x=>x.pp.ids.length),inc=[...new Set(rows.flatMap(x=>x.pp.inconnues))],dou=rows.filter(x=>x.pp.doute),dbl=Object.entries(attrib).filter(([,v])=>v>1).map(([c])=>S.classes[c].nom);
     const chg=withPP.flatMap(x=>x.pp.ids.map(cid=>{const c=S.classes[cid];return c.prof&&norm(c.prof)!==norm(x.nom)?`${esc(c.nom)} : ${esc(c.prof)} → <b>${esc(x.nom)}</b>`:''})).filter(Boolean);
-    f.querySelector('#pprev').innerHTML=`<div class="sec" style="margin:0;padding:10px 14px"><b>Ce que l’import va faire :</b> ${nw} nouveau${nw>1?'x':''} professeur${nw>1?'s':''} · ${up} fiche${up>1?'s':''} mise${up>1?'s':''} à jour · <b>0 suppression</b>
+    f.querySelector('#pprev').innerHTML=`<div class="sec" style="margin:0;padding:10px 14px"><b>Ce que l’import va faire :</b> ${nw} nouveau${nw>1?'x':''} professeur${nw>1?'s':''} · ${up} fiche${up>1?'s':''} mise${up>1?'s':''} à jour · <b>0 suppression</b>${ign||horsFam?`<div class="sub" style="margin-top:4px">Lignes non importées : ${[ign?`${ign} sans civilité ni e-mail (groupes, salles, appels…)`:'',horsFam?`${horsFam} hors des familles cochées`:''].filter(Boolean).join(' · ')}.</div>`:''}
       ${m.pp<0?'<div class="sub" style="margin-top:6px">⚠️ Aucune colonne « Professeur principal » reconnue : choisissez-la ci-dessus, sinon les professeurs principaux ne seront pas affectés.</div>':withPP.length?`<div style="margin-top:6px"><b>Professeurs principaux (${withPP.length}) :</b> ${withPP.map(x=>`${esc(x.nom)} → ${x.pp.noms.map(esc).join(', ')}`).join(' · ')}</div>`:'<div class="sub" style="margin-top:6px">Aucun professeur principal trouvé dans le fichier.</div>'}
       ${chg.length?`<div class="sub" style="margin-top:4px">Remplacements : ${chg.join(' · ')}</div>`:''}
-      ${inc.length?`<div class="sub" style="margin-top:4px;color:var(--org)">⚠️ Classes inconnues (non affectées) : ${inc.map(esc).join(', ')}. Importez d’abord les élèves, ou vérifiez le nom de la classe.</div>`:''}
+      ${inc.length?`<div class="sub" style="margin-top:4px;color:var(--org)">Classes absentes de l’application (ignorées : collège, lycée général… ou élèves pas encore importés) : ${inc.map(esc).join(', ')}.</div>`:''}
       ${dou.length?`<div class="sub" style="margin-top:4px;color:var(--org)">⚠️ À affecter à la main (Paramètres › Équipe PFMP) : ${dou.map(x=>`${esc(x.nom)} (${esc(x.pp.doute)})`).join(', ')}.</div>`:''}
       ${dbl.length?`<div class="sub" style="margin-top:4px;color:var(--org)">⚠️ Plusieurs professeurs principaux pour : ${dbl.map(esc).join(', ')} ; le dernier de la liste sera retenu, modifiable ensuite.</div>`:''}</div>`;
     f.querySelector('#pgo').disabled=!rows.length;f.querySelector('#pstat').textContent=`${rows.length} professeur${rows.length>1?'s':''} prêt${rows.length>1?'s':''}`};
@@ -1669,7 +1676,7 @@ function formProfsImport(){
     if(guess.nomPrenom>=0&&guess.nom===guess.nomPrenom)guess.nom=-1;else if(guess.nom>=0)guess.nomPrenom=-1;if(guess.prenom>=0&&guess.prenom===guess.nomPrenom)guess.prenom=-1;if(guess.classes===guess.pp)guess.classes=-1;
     data={heads,rows:body};
     f.querySelector('#pmap').innerHTML=`<p style="font-weight:500;margin:0 0 6px">${body.length} lignes détectées. Vérifiez la correspondance des colonnes :</p><div class="grid2">${FIELDS_PROF.map(([k,l])=>`<label>${l}<select id="pm-${k}"><option value="-1">—</option>${heads.map((h,i)=>`<option value="${i}"${guess[k]===i?' selected':''}>${esc(h)}</option>`).join('')}</select></label>`).join('')}</div>`;
-    f.querySelector('#pmap').onchange=prev;prev()};
+    f.querySelector('#pmap').onchange=()=>{famBox();prev()};f.querySelector('#pfam').onchange=prev;famBox();prev()};
   f.querySelector('#f-pfile').onchange=async e=>{const file=e.target.files[0];if(!file)return;const buf=await file.arrayBuffer();if(/\.xlsx$/i.test(file.name)){try{show(await xlsxRows(buf))}catch(er){toast('Fichier Excel illisible : enregistrez-le en CSV puis réessayez')}}else{const t=decode(buf);f.querySelector('#f-ptxt').value=t.slice(0,20000);show(t)}};
   f.querySelector('#f-ptxt').oninput=e=>show(e.target.value);
 }

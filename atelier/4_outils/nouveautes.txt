@@ -1,1 +1,1 @@
-Import des professeurs depuis Pronote avec affectation automatique des professeurs principaux
+Import des professeurs adapté à l'export Pronote (Principal de, Familles, Discipline)
