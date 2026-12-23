@@ -1,6 +1,6 @@
 /* Conventions de stage · fonctionnement en application installée.
    Toujours la version en ligne la plus récente (vérifiée auprès du serveur à chaque ouverture) ; la dernière copie sert seulement si le réseau manque. */
-const CACHE = 'pfmp-v2';
+const CACHE = 'pfmp-v3';
 const BASE = ['./', 'index.html', 'config.js', 'supabase.js', 'hebergement.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
