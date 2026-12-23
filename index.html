@@ -236,7 +236,7 @@ nav [data-g=suivi]{--tc:var(--s-lgr);--tt:#132000}nav [data-g=frais]{--tc:#b5541
 .lnk{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--brand);cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--brand) 35%,transparent);text-underline-offset:3px}
 
 .frz{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
-.frz .vh{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px}
+.frz .vh{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:6px}.vh input{width:18px;height:18px;min-height:0;flex:none;margin-top:2px}.vh span{min-width:0;overflow-wrap:anywhere}
 .frz .vh label{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:500;margin:0;cursor:pointer}
 .frz .vh label:has(input:checked){border:2px solid var(--blu);background:#eef3ff}
 .frz .fa{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
@@ -265,8 +265,8 @@ nav [data-g=suivi]{--tc:var(--s-lgr);--tt:#132000}nav [data-g=frais]{--tc:#b5541
 .engb{margin:0 0 12px;padding:14px;border-radius:14px;border:2px solid var(--org);background:color-mix(in srgb,var(--org) 8%,var(--card))}.engd{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--grn) 10%,var(--card));margin-bottom:6px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').tHead?.rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<meta name="pfmp-version" content="2026-12-22T21:58:15Z">
-<meta name="pfmp-note" content="Fiche de visite : précision du moyen de transport, message clair pour le véhicule de l&#x27;établissement, frais classés (hébergement, carburant…)">
+<meta name="pfmp-version" content="2026-12-23T13:39:15Z">
+<meta name="pfmp-note" content="Tous les e-mails aux entreprises et aux familles partent de l&#x27;adresse du secrétariat des stages ; moyen de déplacement choisi dès l&#x27;acceptation de la visite">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a2f6e">
@@ -1089,8 +1089,8 @@ async function sendEnt(cid){
   if(!url)saveFile(`Signer_convention_${fileName(nm)}.html`,new Blob([remotePack(cid,'ent')],{type:'text/html'}));
   const mark=async()=>{const p0=clean(profil(c.eleve)),pr={...(p0.prop||{})};pr[cid]={...(pr[cid]||{}),lien:new Date().toISOString()};await save('profils',c.eleve,{...p0,prop:pr},true)};
   const f=openDlg('Envoyer la convention à l’entreprise',`${url?`<p style="margin-top:0">Lien sécurisé, réservé à cette convention et valable 60 jours :</p><input id="elk" readonly value="${esc(url)}" style="width:100%">`:'<p class="warn" style="margin-top:0">Version de démonstration : le fichier de signature vient d’être téléchargé, joignez-le à l’e-mail. Dans la version en ligne du lycée, l’entreprise reçoit directement un lien.</p>'}
-  <div class="nxt" style="margin-top:12px"><a class="btn pri big" id="elm" href="mailto:${to.map(encodeURIComponent).join(',')}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}">📧 Ouvrir l’e-mail${to.length?'<small>pour '+esc(to[0])+'</small>':''}</a>${url&&navigator.share?'<button class="btn big" type="button" id="elsh">📤 Partager<small>SMS, WhatsApp, Teams…</small></button>':''}${url?'<button class="btn big" type="button" id="elcp">📋 Copier le lien</button>':''}</div>`,'<button class="btn" type="submit">Fermer</button>',()=>dlg.close());
-  f.querySelector('#elm').addEventListener('click',()=>{mark();toast('E-mail préparé : il ne reste qu’à l’envoyer')});
+  <div class="nxt" style="margin-top:12px">${effRole()==='admin'?`<button class="btn pri big" type="button" id="elm"${to.length?'':' disabled'}>📧 Préparer l’e-mail<small>${to.length?'pour '+esc(to[0])+' · ':''}expéditeur : ${esc(mailFrom({})||'secrétariat des stages')}</small></button>`:`<p class="note" style="flex-basis:100%;margin:0">📨 C’est le <b>secrétariat des stages</b>${validMail(S.config.secEmail)?' ('+esc(S.config.secEmail)+')':''} qui envoie le lien de signature à l’entreprise, depuis son adresse : ${effRole()==='eleve'?'tu n’as':'vous n’avez'} pas d’e-mail à envoyer.</p>`}${url&&navigator.share?'<button class="btn big" type="button" id="elsh">📤 Partager<small>SMS, WhatsApp, Teams…</small></button>':''}${url?'<button class="btn big" type="button" id="elcp">📋 Copier le lien</button>':''}</div>`,'<button class="btn" type="submit">Fermer</button>',()=>dlg.close());
+  f.querySelector('#elm')?.addEventListener('click',async()=>{const r=await deliver([{name:nm,to,cc:[],subject:subj,text:body,att:[]}],'outlook',false,null);if(r.ok){mark();toast('E-mail prêt dans Outlook, expéditeur : secrétariat des stages')}else toast(r.ko[0]||'Préparation impossible')});
   f.querySelector('#elsh')?.addEventListener('click',()=>navigator.share({title:subj,text:`Convention de stage de ${nm} à vérifier et signer :`,url}).then(mark).catch(()=>{}));
   f.querySelector('#elcp')?.addEventListener('click',()=>{navigator.clipboard?.writeText(url).then(()=>{toast('Lien copié');mark()}).catch(()=>{f.querySelector('#elk').select()})})}
 
@@ -1382,15 +1382,17 @@ function vMesVis(){
     for(const m of G[k]){const c={...S.conventions[m.id],id:m.id},e=S.eleves[c.eleve]||{},cr=crOf(m.id);
       h+=`<article class="misc"><div class="bar"><div><b style="font-size:17px">${esc(fullName(e))}</b> <span class="sub">${esc(S.classes[e.classe]?.nom||'')} · confiée par ${esc(m.par||'')} le ${fd(m.at)}</span></div><span class="sp"></span>${misLine(m)}</div>${entCard(c)}
       ${cr?`<div class="sub" style="margin:6px 0"><span class="pill ${(BILAN[cr.bilan]||[])[0]||''}">${esc((BILAN[cr.bilan]||[])[1]||'')}</span>${cr.alerte?' ⚠️ signalé à l’administration':''}${cr.km?` · 🚗 ${cr.km} km`:''}${okImg(cr.tutImg)?' · ✍️ attestée par le tuteur':cr.mode==='visite'||!cr.mode?' · <b>signature du tuteur à recueillir</b>':''} ${esc(cr.texte||'')}</div>`:''}
-      <div class="bar" style="margin-top:8px">${k==='proposee'?`<button class="btn grn" data-mv="ok" data-c="${m.id}">Accepter et fixer la date</button><button class="btn" data-mv="no" data-c="${m.id}">Refuser</button>`:k==='acceptee'?`<button class="btn pri" data-mv="done" data-c="${m.id}">Visite effectuée : lieu, km, signature du tuteur</button><button class="btn" data-mv="ok" data-c="${m.id}">${m.date?'Changer la date':'Fixer la date'}</button>`:`<button class="btn" data-mv="done" data-c="${m.id}">Modifier le compte rendu</button>`}</div></article>`}
+      <div class="bar" style="margin-top:8px">${k==='proposee'?`<button class="btn grn" data-mv="ok" data-c="${m.id}">Accepter et fixer la date</button><button class="btn" data-mv="no" data-c="${m.id}">Refuser</button>`:k==='acceptee'?`<button class="btn pri" data-mv="done" data-c="${m.id}">Visite effectuée : transport, frais, tuteur</button><button class="btn" data-mv="ok" data-c="${m.id}">${m.date?'Changer la date':'Fixer la date'}</button>`:`<button class="btn" data-mv="done" data-c="${m.id}">Modifier le compte rendu</button>`}</div></article>`}
     h+='</div>'}
   return h;
 }
 function formMisDate(cid){
   const m=misOf(cid),c=S.conventions[cid];if(!m||!c)return;const d=cDates(c);
-  openDlg('Date de la visite',`<p class="sub" style="margin-top:0">${esc(fullName(S.eleves[c.eleve]))} · stage du ${fd(d.debut)} au ${fd(d.fin)}. Pensez à prévenir le tuteur.</p><div class="grid2">${fld('date','Date prévue',m.date||'','date',1)}${fld('heure','Heure',m.heure||'','time')}<label>Type<select name="mode">${Object.entries(VMODE).map(([k,l])=>`<option value="${k}"${(m.mode||'visite')===k?' selected':''}>${l}</option>`).join('')}</select></label></div><div id="mdw"></div>`,
+  openDlg('Date de la visite',`<p class="sub" style="margin-top:0">${esc(fullName(S.eleves[c.eleve]))} · stage du ${fd(d.debut)} au ${fd(d.fin)}. Pensez à prévenir le tuteur.</p><div class="grid2">${fld('date','Date prévue',m.date||'','date',1)}${fld('heure','Heure',m.heure||'','time')}<label>Type<select name="mode">${Object.entries(VMODE).map(([k,l])=>`<option value="${k}"${(m.mode||'visite')===k?' selected':''}>${l}</option>`).join('')}</select></label></div><div id="mdw"></div>
+  <div id="mdveh" style="margin-top:12px"><p style="margin:0 0 6px;font-weight:600">🚗 Moyen de déplacement prévu</p><div class="vh">${Object.entries(VEH).map(([k,l])=>`<label><input type="radio" name="veh" value="${k}"${(m.veh||'perso')===k?' checked':''}><span>${l}${k==='perso'?'<br><small class="sub">indemnités kilométriques</small>':k==='service'?'<br><small class="sub">pas d’indemnités kilométriques</small>':''}</span></label>`).join('')}</div><label style="margin-top:6px">Précision (facultatif)<input name="vehLib" value="${esc(m.vehLib||'')}" placeholder="Ex. : Kangoo du lycée, train Lorient – Quimper, covoiturage…"></label><p class="sub" style="margin:6px 0 0">Vous pourrez le modifier après la visite, avec les kilomètres et les frais (hébergement, repas, péage, billets, carburant…).</p></div>`,
   '<button class="btn pri" type="submit">Enregistrer</button>',
-  async x=>{if(x.date&&d.debut&&(x.date<d.debut||x.date>d.fin)&&!confirm('Cette date est en dehors du stage. Enregistrer quand même ?'))return;await save('missions',cid,{...clean(m),statut:'acceptee',date:x.date,heure:x.heure||'',mode:x.mode,okAt:m.okAt||iso(today())});dlg.close();toast('Visite programmée : l’élève la voit dans son espace')});
+  async x=>{if(x.date&&d.debut&&(x.date<d.debut||x.date>d.fin)&&!confirm('Cette date est en dehors du stage. Enregistrer quand même ?'))return;await save('missions',cid,{...clean(m),statut:'acceptee',date:x.date,heure:x.heure||'',mode:x.mode,veh:x.mode==='visite'&&VEH[x.veh]?x.veh:'',vehLib:x.mode==='visite'?String(x.vehLib||'').trim().slice(0,140):'',okAt:m.okAt||iso(today())});dlg.close();toast('Visite programmée : l’élève la voit dans son espace')});
+  {const f=dlg.querySelector('form')||dlg,sy=()=>{const w=f.querySelector('#mdveh'),md=f.querySelector('[name=mode]');if(w&&md)w.hidden=md.value!=='visite'};f.querySelector('[name=mode]')?.addEventListener('change',sy);sy()}
 }
 function formMisDone(cid){
   const m=misOf(cid),c=S.conventions[cid];if(!m||!c)return;const cr=crOf(cid)||{},en=S.entreprises[c.entreprise]||{},e=S.eleves[c.eleve]||{},adr=[en.adresse,en.cp,en.ville].filter(Boolean).join(' ');
@@ -1400,7 +1402,7 @@ function formMisDone(cid){
   <div class="grid2" style="margin-top:10px">${fld('faite','Date de la visite',cr.faite||m.date||iso(today()),'date',1)}${fld('heure','Heure',cr.heure||m.heure||'','time')}<label>Type<select name="mode">${Object.entries(VMODE).map(([k,l])=>`<option value="${k}"${(cr.mode||m.mode||'visite')===k?' selected':''}>${l}</option>`).join('')}</select></label><label class="vonly">Kilomètres parcourus (aller-retour)<input name="km" type="number" min="0" max="2000" step="1" inputmode="numeric" value="${esc(cr.km??'')}"></label></div>
   <p style="margin:10px 0 4px;font-weight:600">Type de visite</p><div class="rcp">${(()=>{const L=vtypes(),cur=cr.vtype?vtLab(cr.vtype):L[0],A=[...L,...(cur&&cur!=='Autre'&&!L.includes(cur)?[cur]:[])];return[...A.map(l=>[l,l]),['autre','Autre']].map(([k,l])=>`<label><input type="radio" name="vtype" value="${esc(k)}"${(cur==='Autre'?'autre':cur)===k?' checked':''}><span>${esc(l)}</span></label>`).join('')})()}</div><label id="vtl" style="margin-top:6px">Précisez le motif<input name="vtypeLib" value="${esc(cr.vtypeLib||'')}" placeholder="Ex. : rencontre avec le tuteur, problème d’assiduité…"></label>
   <label class="vonly" style="margin-top:10px">Lieu de la visite (adresse)<input name="lieu" value="${esc(cr.lieu||adr)}"></label>
-  <div class="vonly frz" id="frz"><p style="margin:0 0 6px;font-weight:600">🚗 Moyen de déplacement</p><div class="vh">${Object.entries(VEH).map(([k,l])=>`<label><input type="radio" name="veh" value="${k}"${(cr.veh||'perso')===k?' checked':''}><span>${l}${k==='perso'?`<br><small class="sub">indemnités kilométriques${tx?' · '+esc(String(S.config.fraisKm))+' €/km':''}</small>`:k==='service'?'<br><small class="sub">pas d’indemnités kilométriques</small>':k==='commun'?'<br><small class="sub">billets remboursés sur justificatif</small>':''}</span></label>`).join('')}</div><div class="sub" id="vehN" style="margin-top:6px"></div><label id="vehL" style="margin-top:6px"><span id="vehLt">Précisez</span><input name="vehLib" value="${esc(cr.vehLib||'')}" placeholder=""></label>
+  <div class="vonly frz" id="frz"><p style="margin:0 0 6px;font-weight:600">🚗 Moyen de déplacement</p><div class="vh">${Object.entries(VEH).map(([k,l])=>`<label><input type="radio" name="veh" value="${k}"${(cr.veh||m.veh||'perso')===k?' checked':''}><span>${l}${k==='perso'?`<br><small class="sub">indemnités kilométriques${tx?' · '+esc(String(S.config.fraisKm))+' €/km':''}</small>`:k==='service'?'<br><small class="sub">pas d’indemnités kilométriques</small>':k==='commun'?'<br><small class="sub">billets remboursés sur justificatif</small>':''}</span></label>`).join('')}</div><div class="sub" id="vehN" style="margin-top:6px"></div><label id="vehL" style="margin-top:6px"><span id="vehLt">Précisez</span><input name="vehLib" value="${esc(cr.vehLib||m.vehLib||'')}" placeholder=""></label>
   <p style="margin:12px 0 0;font-weight:600">Frais supplémentaires engagés</p><p class="sub" style="margin:0">En euros · laisser vide s’il n’y en a pas.</p><div class="fa">${FR_ANX.map(([k,l])=>`<label>${l}<input name="${k}" inputmode="decimal" placeholder="0,00" value="${cr[k]?esc(String(cr[k]).replace('.',',')):''}"></label>`).join('')}</div>
   <label style="margin-top:8px">Précisions sur les frais<input name="autreLib" value="${esc(cr.autreLib||'')}" placeholder="Ex. : nuit à l’hôtel à Quimper, ticket de bus, parking…"></label>
   <p style="margin:12px 0 0;font-weight:600">Justificatifs</p><p class="sub" style="margin:0">Photo des factures et tickets : obligatoire pour les frais supplémentaires (4 photos au plus).</p><div class="jst" id="jst"></div><label class="btn sm" style="margin-top:8px;display:inline-flex;width:auto">📷 Ajouter un justificatif<input type="file" accept="image/*" id="jsIn" hidden multiple></label></div>
@@ -3057,7 +3059,7 @@ function formChain(){
     form.querySelector('#sres').innerHTML=`<b>${r.ok} e-mail(s) ${d.method==='gmail'?'envoyé(s)':'prêt(s) pour Outlook'}</b>${r.ko.length?`<div class="warn">${r.ko.map(esc).join('<br>')}</div>`:''}`;if(!r.ko.length)closeLater(1400)});
 }
 async function autoChain(){
-  if(effRole()!=='admin'||S.config.autoEnvoi!=='gmail'||!(mcp&&gmailOk))return 0;
+  return 0; // envoi automatique par Gmail désactivé : les e-mails partent de l’adresse du secrétariat (Outlook)
   const mails=chainMails(chainTodo());if(!mails.length)return 0;const r=await deliver(mails,'gmail',false,null);await markChain(mails);return r.ok;
 }
 
@@ -3470,7 +3472,8 @@ function formPmsg(n,ids){
   f.addEventListener('input',draw);draw();
   f.querySelector('#pmDone').onclick=async()=>{await keepTpl();await mark(L);toast('Messages marqués comme envoyés');dlg.close()};
 }
-const relFrom=e=>[DD(ddKeyCls(e.classe)).email,...ddList().map(d=>d.email),S.config.secEmail].find(validMail)||'';
+// messages aux familles et aux entreprises : toujours l’adresse du secrétariat des stages
+const relFrom=e=>mailFrom({});
 async function relMark(pairs){const by={};for(const[x,n]of pairs)(by[x.e.id]=by[x.e.id]||[]).push(x.P.pid+'_'+n);
   for(const[id,ks]of Object.entries(by)){const pf=profil(id),m={...(pf.msgs||{})};ks.forEach(k=>m[k]=iso(today()));await save('profils',id,{...clean(pf),msgs:m},true)}}
 function vRel(){
@@ -3880,7 +3883,7 @@ function formDDGo(key,only){
 }
 // envoi tripartite automatique, sans autre dialogue : e-mail Outlook (boîte professionnelle) prêt à partir, PDF joint
 async function autoTri(ids,out){
-  const mails=chainMails(ids.map(cid=>({cid,k:'fin'}))),miss=ids.filter(i=>!mails.some(m=>m.x.cid===i)),method=mcp&&gmailOk?'gmail':'outlook';
+  const mails=chainMails(ids.map(cid=>({cid,k:'fin'}))),miss=ids.filter(i=>!mails.some(m=>m.x.cid===i)),method='outlook';
   const mm=miss.map(i=>fullName(S.eleves[S.conventions[i]?.eleve]||{})+' : aucune adresse e-mail (complétez les fiches élève et entreprise, puis « Envoyer en tripartite »)');
   if(!mails.length){out&&(out.innerHTML=`<div class="warn">${mm.map(esc).join('<br>')}</div>`);return{ok:0,ko:mm,miss:miss.length}}
   out&&(out.textContent='Création des conventions en PDF…');
@@ -4559,12 +4562,12 @@ render();
   db=await w.use('db').catch(()=>null);
   if(!db){loadLocal();$('#sync').textContent='Mode local (données dans ce navigateur)';render();return}
   const timer=setTimeout(()=>{if(!live)$('#sync').textContent='Données injoignables pour le moment…'},10000);
-  let pend=COLS.length+1;const done=m=>{if(!m.fromCache&&!live&&--pend<=0){live=true;clearTimeout(timer);$('#sync').textContent='Synchronisé en temps réel'}};
+  let pend=COLS.length+1;const done=m=>{if(!m.fromCache&&!live&&--pend<=0){live=true;clearTimeout(timer);$('#sync').textContent='Synchronisé en temps réel'+(()=>{const v=document.querySelector('meta[name=pfmp-version]')?.content;if(!v)return'';const d=new Date(v);return isNaN(d)?'':' · version du '+d.toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})})()}};
   let rt=0;const later=()=>{clearTimeout(rt);rt=setTimeout(render,60)};
   for(const c of COLS)db.collection(c).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S[c]=o;if(['conventions','esign','profils','entreprises'].includes(c))mergeEsign();done(s.metadata);later()},()=>{if(['scans','ribs','pieces'].includes(c)){done({fromCache:false});return}clearTimeout(timer);$('#sync').textContent='Synchronisation interrompue'});
   db.doc('config/etab').onSnapshot(s=>{if(s.exists)S.config={...DEF,...s.data()};if(!s.metadata?.fromCache||s.exists)cfgReady=true;done(s.metadata);later()},()=>{cfgReady=true;later()});setTimeout(()=>{if(!cfgReady){cfgReady=true;render()}},12000);
 })();
-if(location.protocol==="file:")window.__T={save,koRetry,dlConvPdf,paperHTML,get KO(){return KO},annuaireData,annuaireHTML,get S(){return S},engDocHTML,get PDF_CSS(){return PDF_CSS},list,applySign,stepsOf,paperHTML,ddKeyOf,signerName,annuaireData,periodesSorted,nSig,convPdf,pdfOf,fraisHTML,fraisCalc,frNotifs};
+if(location.protocol==="file:")window.__T={save,koRetry,dlConvPdf,paperHTML,get KO(){return KO},annuaireData,annuaireHTML,get S(){return S},engDocHTML,get PDF_CSS(){return PDF_CSS},list,applySign,stepsOf,paperHTML,ddKeyOf,signerName,annuaireData,periodesSorted,nSig,convPdf,pdfOf,fraisHTML,fraisCalc,frNotifs,relFrom,mailFrom,eml,sendEnt,get UI(){return UI}};
 }
 </script>
 </body>
